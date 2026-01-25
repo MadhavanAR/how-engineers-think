@@ -22,6 +22,7 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
   const [compilationMessage, setCompilationMessage] = useState<string>('');
   const [executionTime, setExecutionTime] = useState<number | undefined>();
   const [error, setError] = useState<string | undefined>();
+  const [hasExecuted, setHasExecuted] = useState(false);
   const [isModified, setIsModified] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [codeHistory, setCodeHistory] = useState<string[]>([pythonExample?.code || '']);
@@ -47,6 +48,7 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
     setCompiled(false);
     setCompilationMessage('');
     setIsModified(false);
+    setHasExecuted(false);
   }, [selectedLanguage, cppExample, pythonExample]);
 
   // Check if code has been modified
@@ -57,6 +59,7 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
       setOutput('');
       setError(undefined);
       setCompilationMessage('');
+      setHasExecuted(false);
     }
   }, [currentCode, originalCode]);
 
@@ -116,6 +119,7 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
     setError(undefined);
     setCompiled(false);
     setCompilationMessage('');
+    setHasExecuted(false);
   };
 
   const handleCompile = async () => {
@@ -156,6 +160,7 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
     setError(undefined);
     setExecutionTime(undefined);
     setCompilationMessage('');
+    setHasExecuted(false);
 
     try {
       // Use client-side code executor instead of API
@@ -167,19 +172,24 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
       );
 
       if (result.success) {
-        setOutput(result.output || '');
+        // Handle output: use the output string, or empty string if undefined/null
+        // The UI will show appropriate message based on hasExecuted flag
+        setOutput(result.output ?? '');
         setExecutionTime(result.executionTime);
         setError(undefined);
         setCompilationMessage('');
+        setHasExecuted(true);
       } else {
         setError(result.error || 'Execution failed');
         setOutput('');
         setCompilationMessage('');
+        setHasExecuted(true);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to execute code');
       setOutput('');
       setCompilationMessage('');
+      setHasExecuted(true);
     } finally {
       setIsRunning(false);
     }
@@ -211,8 +221,17 @@ export default function SingleIDE({ lesson }: SingleIDEProps) {
       );
     }
     if (error) return error;
-    if (output !== '') return output;
     if (compilationMessage) return compilationMessage;
+    // If execution has completed, show output or success message
+    if (hasExecuted) {
+      // If there's actual output text, show it
+      if (output && output.trim() !== '') {
+        return output;
+      }
+      // Otherwise show success message
+      return 'Code executed successfully (no output)';
+    }
+    // Show placeholder only if code hasn't been executed yet
     if (isCpp) {
       return 'Click "Compile" to compile, then "Run" to execute';
     }

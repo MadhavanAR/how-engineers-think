@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Preload Pyodide for faster Python execution */}
         <link
           rel="preload"
-          href="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"
+          href="https://cdn.jsdelivr.net/pyodide/v0.27.0/full/pyodide.js"
           as="script"
           crossOrigin="anonymous"
         />
