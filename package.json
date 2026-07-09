@@ -1,6 +1,49 @@
 {
   "name": "how-engineers-think",
-  "version": "1.0.0",
+  "version": "0.1.0",
+  "description": "Learn engineering principles through interactive code examples with in-browser Python and C++ execution.",
+  "author": "MadhavanAR <https://github.com/MadhavanAR>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MadhavanAR/how-engineers-think.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MadhavanAR/how-engineers-think/issues"
+  },
+  "homepage": "https://github.com/MadhavanAR/how-engineers-think#readme",
+  "funding": "https://github.com/sponsors/MadhavanAR",
+  "keywords": [
+    "engineering",
+    "education",
+    "interactive-learning",
+    "nextjs",
+    "typescript",
+    "python",
+    "cpp",
+    "pyodide",
+    "software-engineering",
+    "open-source"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "files": [
+    "app",
+    "components",
+    "hooks",
+    "lib",
+    "public",
+    "scripts",
+    "sources",
+    "types",
+    "next.config.js",
+    "vercel.json",
+    "LICENSE",
+    "LICENSE-CONTENT",
+    "README.md"
+  ],
   "scripts": {
     "dev": "next dev",
     "generate": "node scripts/generate-lessons-json.js",
@@ -8,13 +51,13 @@
     "prebuild": "npm run generate && npm run validate:data",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
-    "test": "vitest",
-    "test:watch": "vitest --watch",
-    "test:coverage": "vitest --coverage",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css,mjs}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "type-check": "tsc --noEmit",
@@ -43,9 +86,9 @@
     "eslint": "^9.39.2",
     "eslint-config-next": "^16.1.1",
     "husky": "^9.0.11",
+    "jsdom": "^26.1.0",
     "lint-staged": "^16.2.7",
     "prettier": "^3.2.5",
-    "prettier-plugin-tailwindcss": "^0.7.2",
     "typescript": "^5.3.3",
     "vitest": "^4.0.17"
   }

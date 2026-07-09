@@ -14,8 +14,13 @@ export interface ExecutionResult {
   compiled?: boolean;
 }
 
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
 // Lazy load Pyodide
-let pyodidePromise: Promise<any> | null = null;
+let pyodidePromise: Promise<PyodideRuntime> | null = null;
 let stdoutBuffer = '';
 let stderrBuffer = '';
 let isLoadingPyodide = false;
@@ -31,12 +36,12 @@ export function isPyodideLoading(): boolean {
  * Initialize Pyodide for Python execution
  * Uses the official Pyodide loading method
  */
-async function initPyodide(): Promise<any> {
+async function initPyodide(): Promise<PyodideRuntime> {
   if (pyodidePromise) {
     return pyodidePromise;
   }
 
-  pyodidePromise = (async () => {
+  pyodidePromise = (async (): Promise<PyodideRuntime> => {
     if (typeof window === 'undefined') {
       throw new Error('Pyodide can only be loaded in browser environment');
     }
@@ -44,26 +49,20 @@ async function initPyodide(): Promise<any> {
     isLoadingPyodide = true;
 
     try {
-      // Check if Pyodide is already loaded and initialized
-      // @ts-ignore
       if (window.pyodide) {
         isLoadingPyodide = false;
-        // @ts-ignore
         return window.pyodide;
       }
 
       // Check if loadPyodide is already available
-      // @ts-ignore
       if (window.loadPyodide) {
         try {
-          // @ts-ignore
           const { loadPyodide } = window;
           const pyodide = await loadPyodide({
             indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.0/full/',
           });
 
           // Store globally for reuse
-          // @ts-ignore
           window.pyodide = pyodide;
 
           // Set up stdout/stderr capture
@@ -80,22 +79,20 @@ async function initPyodide(): Promise<any> {
 
           isLoadingPyodide = false;
           return pyodide;
-        } catch (error: any) {
+        } catch (error: unknown) {
           isLoadingPyodide = false;
-          throw new Error(`Failed to initialize Pyodide: ${error.message || String(error)}`);
+          throw new Error(`Failed to initialize Pyodide: ${getErrorMessage(error)}`);
         }
       }
 
       // Try loading Pyodide using dynamic import first (more reliable)
       try {
-        // @ts-ignore - Pyodide may be available as a module
         const pyodideModule =
           await import('https://cdn.jsdelivr.net/pyodide/v0.27.0/full/pyodide.mjs');
         if (pyodideModule.loadPyodide) {
           const pyodide = await pyodideModule.loadPyodide({
             indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.0/full/',
           });
-          // @ts-ignore
           window.pyodide = pyodide;
           pyodide.setStdout({
             batched: (text: string) => {
@@ -133,16 +130,13 @@ async function initPyodide(): Promise<any> {
           // Poll for loadPyodide to be available
           const checkInterval = setInterval(async () => {
             try {
-              // @ts-ignore
               if (window.loadPyodide) {
                 clearInterval(checkInterval);
-                // @ts-ignore
                 const { loadPyodide } = window;
                 const pyodide = await loadPyodide({
                   indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.0/full/',
                 });
 
-                // @ts-ignore
                 window.pyodide = pyodide;
                 pyodide.setStdout({
                   batched: (text: string) => {
@@ -158,10 +152,10 @@ async function initPyodide(): Promise<any> {
                 isLoadingPyodide = false;
                 resolve(pyodide);
               }
-            } catch (error: any) {
+            } catch (error: unknown) {
               clearInterval(checkInterval);
               isLoadingPyodide = false;
-              reject(new Error(`Failed to initialize Pyodide: ${error?.message || String(error)}`));
+              reject(new Error(`Failed to initialize Pyodide: ${getErrorMessage(error)}`));
             }
           }, 100);
 
@@ -203,8 +197,7 @@ async function initPyodide(): Promise<any> {
               const maxAttempts = 150; // 15 seconds total
 
               while (attempts < maxAttempts) {
-                // @ts-ignore
-                const loadPyodide = window.loadPyodide || (window as any).pyodide?.loadPyodide;
+                const loadPyodide = window.loadPyodide;
 
                 if (loadPyodide) {
                   try {
@@ -213,7 +206,6 @@ async function initPyodide(): Promise<any> {
                     });
 
                     // Store globally for reuse
-                    // @ts-ignore
                     window.pyodide = pyodide;
                     pyodide.setStdout({
                       batched: (text: string) => {
@@ -229,12 +221,10 @@ async function initPyodide(): Promise<any> {
                     isLoadingPyodide = false;
                     resolve(pyodide);
                     return;
-                  } catch (loadError: any) {
+                  } catch (loadError: unknown) {
                     isLoadingPyodide = false;
                     reject(
-                      new Error(
-                        `Failed to initialize Pyodide: ${loadError.message || String(loadError)}`
-                      )
+                      new Error(`Failed to initialize Pyodide: ${getErrorMessage(loadError)}`)
                     );
                     return;
                   }
@@ -250,9 +240,9 @@ async function initPyodide(): Promise<any> {
                   'loadPyodide function not available after loading script. Will use backend fallback.'
                 )
               );
-            } catch (error: any) {
+            } catch (error: unknown) {
               isLoadingPyodide = false;
-              reject(new Error(`Failed to initialize Pyodide: ${error.message || String(error)}`));
+              reject(new Error(`Failed to initialize Pyodide: ${getErrorMessage(error)}`));
             }
           };
 
@@ -279,7 +269,7 @@ async function initPyodide(): Promise<any> {
         // Start with first CDN
         tryLoadScript(cdnSources[0]);
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       isLoadingPyodide = false;
       throw error;
     }
@@ -312,16 +302,16 @@ export async function executePython(code: string): Promise<ExecutionResult> {
         error: stderrBuffer || undefined,
         executionTime,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       const executionTime = Math.round(performance.now() - startTime);
       return {
         success: false,
-        error: error.message || String(error),
+        error: getErrorMessage(error),
         executionTime,
       };
     }
-  } catch (error: any) {
-    const errorMessage = error.message || String(error);
+  } catch (error: unknown) {
+    const errorMessage = getErrorMessage(error);
 
     // Try fallback to backend API if available (silently suppress CDN errors)
     if (
@@ -404,7 +394,7 @@ export async function compileCpp(code: string): Promise<ExecutionResult> {
       ...result,
       executionTime: result.executionTime || executionTime,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     const executionTime = Math.round(performance.now() - startTime);
 
     // Fallback to basic syntax checking if backend is unavailable
@@ -419,7 +409,7 @@ export async function compileCpp(code: string): Promise<ExecutionResult> {
       };
     }
 
-    const errorMessage = error.message || String(error);
+    const errorMessage = getErrorMessage(error);
 
     if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
       return {
@@ -473,11 +463,11 @@ export async function executeCpp(code: string): Promise<ExecutionResult> {
       ...result,
       executionTime: result.executionTime || executionTime,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     const executionTime = Math.round(performance.now() - startTime);
 
     // If backend is also unavailable, provide helpful message
-    const errorMessage = error.message || String(error);
+    const errorMessage = getErrorMessage(error);
 
     if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
       return {

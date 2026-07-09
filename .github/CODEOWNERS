@@ -1,0 +1,15 @@
+# Default owners for all files in the repository.
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+* @MadhavanAR
+
+# Educational content
+/sources/ @MadhavanAR
+
+# Documentation
+/docs/ @MadhavanAR
+/README.md @MadhavanAR
+/CONTRIBUTING.md @MadhavanAR
+
+# CI and automation (when added)
+/.github/ @MadhavanAR

@@ -14,6 +14,8 @@ export function useBookmarks() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(getBookmarks());
 
   useEffect(() => {
+    // Hydrate bookmarks from localStorage after mount to avoid SSR/client mismatch
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional post-hydration read
     setBookmarks(getBookmarks());
   }, []);
 

@@ -14,6 +14,8 @@ export function usePreferences() {
 
   useEffect(() => {
     const prefs = getPreferences();
+    // Hydrate preferences from localStorage after mount to avoid SSR/client mismatch
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional post-hydration read
     setPreferences(prefs);
     applyTheme(prefs.theme);
   }, []);

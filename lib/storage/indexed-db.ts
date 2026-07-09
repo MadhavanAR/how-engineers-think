@@ -147,7 +147,7 @@ export async function getAll<T>(storeName: string): Promise<T[]> {
 export async function queryByIndex<T>(
   storeName: string,
   indexName: string,
-  value: any
+  value: IDBValidKey
 ): Promise<T[]> {
   const db = await initDB();
   return new Promise((resolve, reject) => {
